@@ -68,3 +68,52 @@ describe('App', () => {
     errorSpy.mockRestore()
   })
 })
+
+describe('filter', () => {
+  async function setupTwoTodos() {
+    render(<App />)
+    await addTodo('Active one')
+    const user = await addTodo('Done one')
+    await user.click(screen.getByRole('checkbox', { name: 'Mark "Done one" as done' }))
+    return user
+  }
+
+  it('is hidden when there are no todos', () => {
+    render(<App />)
+    expect(screen.queryByRole('button', { name: 'All' })).not.toBeInTheDocument()
+  })
+
+  it('shows all todos by default', async () => {
+    await setupTwoTodos()
+    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Active one')).toBeInTheDocument()
+    expect(screen.getByText('Done one')).toBeInTheDocument()
+  })
+
+  it('Active shows only unfinished todos', async () => {
+    const user = await setupTwoTodos()
+    await user.click(screen.getByRole('button', { name: 'Active' }))
+    expect(screen.getByRole('button', { name: 'Active' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Active one')).toBeInTheDocument()
+    expect(screen.queryByText('Done one')).not.toBeInTheDocument()
+  })
+
+  it('Done shows only finished todos', async () => {
+    const user = await setupTwoTodos()
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.getByText('Done one')).toBeInTheDocument()
+    expect(screen.queryByText('Active one')).not.toBeInTheDocument()
+  })
+
+  it('shows a per-filter message when nothing matches', async () => {
+    render(<App />)
+    const user = await addTodo('Only active')
+    await user.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.getByText('No done todos.')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'All' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Mark "Only active" as done' }))
+    await user.click(screen.getByRole('button', { name: 'Active' }))
+    expect(screen.getByText('No active todos.')).toBeInTheDocument()
+  })
+})

@@ -1,9 +1,25 @@
 import { useState, type FormEvent } from 'react'
-import { useTodos } from './useTodos'
+import { useTodos, type Todo } from './useTodos'
+
+type Filter = 'all' | 'active' | 'done'
+
+const FILTERS: { value: Filter; label: string; empty: string }[] = [
+  { value: 'all', label: 'All', empty: 'No todos yet.' },
+  { value: 'active', label: 'Active', empty: 'No active todos.' },
+  { value: 'done', label: 'Done', empty: 'No done todos.' },
+]
+
+const matchesFilter = (todo: Todo, filter: Filter) =>
+  filter === 'all' || (filter === 'done' ? todo.done : !todo.done)
 
 function App() {
   const { todos, add, toggle, remove } = useTodos()
   const [text, setText] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+
+  const visible = todos.filter((t) => matchesFilter(t, filter))
+  const emptyMessage =
+    todos.length === 0 ? 'No todos yet.' : FILTERS.find((f) => f.value === filter)!.empty
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
@@ -32,11 +48,11 @@ function App() {
           </button>
         </form>
 
-        {todos.length === 0 ? (
-          <p className="text-center text-slate-500">No todos yet.</p>
+        {visible.length === 0 ? (
+          <p className="text-center text-slate-500">{emptyMessage}</p>
         ) : (
           <ul className="divide-y divide-slate-200">
-            {todos.map((todo) => (
+            {visible.map((todo) => (
               <li key={todo.id} className="flex items-center gap-3 py-2">
                 <input
                   type="checkbox"
@@ -58,6 +74,25 @@ function App() {
               </li>
             ))}
           </ul>
+        )}
+
+        {todos.length > 0 && (
+          <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-4 text-sm">
+            <div className="flex gap-1">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  onClick={() => setFilter(f.value)}
+                  aria-pressed={filter === f.value}
+                  className={`rounded-md px-3 py-1 ${
+                    filter === f.value ? 'bg-indigo-100 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </div>
         )}
       </div>
     </main>
