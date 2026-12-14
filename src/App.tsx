@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import TodoItem from './TodoItem'
 import { useTodos, type Todo } from './useTodos'
 
 type Filter = 'all' | 'active' | 'done'
@@ -13,7 +14,7 @@ const matchesFilter = (todo: Todo, filter: Filter) =>
   filter === 'all' || (filter === 'done' ? todo.done : !todo.done)
 
 function App() {
-  const { todos, add, toggle, remove, clearCompleted } = useTodos()
+  const { todos, add, toggle, remove, clearCompleted, edit } = useTodos()
   const [text, setText] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
 
@@ -54,25 +55,7 @@ function App() {
         ) : (
           <ul className="divide-y divide-slate-200">
             {visible.map((todo) => (
-              <li key={todo.id} className="flex items-center gap-3 py-2">
-                <input
-                  type="checkbox"
-                  checked={todo.done}
-                  onChange={() => toggle(todo.id)}
-                  aria-label={`Mark "${todo.text}" as done`}
-                  className="h-4 w-4 accent-indigo-600"
-                />
-                <span className={`flex-1 ${todo.done ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
-                  {todo.text}
-                </span>
-                <button
-                  onClick={() => remove(todo.id)}
-                  aria-label={`Delete "${todo.text}"`}
-                  className="rounded px-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                >
-                  ✕
-                </button>
-              </li>
+              <TodoItem key={todo.id} todo={todo} onToggle={toggle} onRemove={remove} onEdit={edit} />
             ))}
           </ul>
         )}

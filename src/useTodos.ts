@@ -35,5 +35,12 @@ export function useTodos() {
 
   const clearCompleted = () => setTodos((prev) => prev.filter((t) => !t.done))
 
-  return { todos, add, toggle, remove, clearCompleted }
+  // Empty text keeps the old text rather than deleting the todo.
+  const edit = (id: string, text: string) => {
+    const trimmed = text.trim()
+    if (!trimmed) return
+    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, text: trimmed } : t)))
+  }
+
+  return { todos, add, toggle, remove, clearCompleted, edit }
 }

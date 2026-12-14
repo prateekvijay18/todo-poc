@@ -157,3 +157,69 @@ describe('clear completed', () => {
     expect(screen.queryByText('Go')).not.toBeInTheDocument()
   })
 })
+
+describe('inline edit', () => {
+  async function startEdit(text: string) {
+    const user = await addTodo(text)
+    await user.dblClick(screen.getByText(text))
+    const input = screen.getByRole('textbox', { name: `Edit "${text}"` })
+    expect(input).toHaveFocus()
+    expect(input).toHaveValue(text)
+    await user.clear(input)
+    return { user, input }
+  }
+
+  it('saves trimmed text on Enter', async () => {
+    render(<App />)
+    const { user, input } = await startEdit('Old')
+    await user.type(input, '  New text  {Enter}')
+    expect(screen.getByText('New text')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /^Edit/ })).not.toBeInTheDocument()
+  })
+
+  it('saves on blur', async () => {
+    render(<App />)
+    const { user, input } = await startEdit('Old')
+    await user.type(input, 'Blurred')
+    await user.tab()
+    expect(screen.getByText('Blurred')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /^Edit/ })).not.toBeInTheDocument()
+  })
+
+  it('cancels on Escape', async () => {
+    render(<App />)
+    const { user, input } = await startEdit('Original')
+    await user.type(input, 'Changed{Escape}')
+    expect(screen.getByText('Original')).toBeInTheDocument()
+    expect(screen.queryByText('Changed')).not.toBeInTheDocument()
+  })
+
+  it('keeps the old text when saved empty', async () => {
+    render(<App />)
+    const { user, input } = await startEdit('Keep')
+    await user.type(input, '   {Enter}')
+    expect(screen.getByText('Keep')).toBeInTheDocument()
+  })
+
+  it('can edit again after cancelling', async () => {
+    render(<App />)
+    const { user, input } = await startEdit('First')
+    await user.type(input, 'Nope{Escape}')
+    await user.dblClick(screen.getByText('First'))
+    const again = screen.getByRole('textbox', { name: 'Edit "First"' })
+    await user.clear(again)
+    await user.type(again, 'Second')
+    await user.tab()
+    expect(screen.getByText('Second')).toBeInTheDocument()
+  })
+
+  it('persists edits across remounts', async () => {
+    const { unmount } = render(<App />)
+    const { user, input } = await startEdit('Before')
+    await user.type(input, 'After{Enter}')
+    unmount()
+
+    render(<App />)
+    expect(screen.getByText('After')).toBeInTheDocument()
+  })
+})
