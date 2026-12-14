@@ -13,11 +13,12 @@ const matchesFilter = (todo: Todo, filter: Filter) =>
   filter === 'all' || (filter === 'done' ? todo.done : !todo.done)
 
 function App() {
-  const { todos, add, toggle, remove } = useTodos()
+  const { todos, add, toggle, remove, clearCompleted } = useTodos()
   const [text, setText] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
 
   const visible = todos.filter((t) => matchesFilter(t, filter))
+  const doneCount = todos.filter((t) => t.done).length
   const emptyMessage =
     todos.length === 0 ? 'No todos yet.' : FILTERS.find((f) => f.value === filter)!.empty
 
@@ -92,6 +93,11 @@ function App() {
                 </button>
               ))}
             </div>
+            {doneCount > 0 && (
+              <button onClick={clearCompleted} className="rounded-md px-3 py-1 text-slate-600 hover:bg-red-50 hover:text-red-600">
+                Clear completed ({doneCount})
+              </button>
+            )}
           </div>
         )}
       </div>

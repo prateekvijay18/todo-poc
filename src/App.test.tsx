@@ -117,3 +117,43 @@ describe('filter', () => {
     expect(screen.getByText('No active todos.')).toBeInTheDocument()
   })
 })
+
+describe('clear completed', () => {
+  const clearButton = () => screen.queryByRole('button', { name: /^Clear completed/ })
+
+  it('is hidden when nothing is done', async () => {
+    render(<App />)
+    await addTodo('Not done')
+    expect(clearButton()).not.toBeInTheDocument()
+  })
+
+  it('shows the done count and removes only done todos', async () => {
+    render(<App />)
+    await addTodo('Keep me')
+    await addTodo('Done A')
+    const user = await addTodo('Done B')
+    await user.click(screen.getByRole('checkbox', { name: 'Mark "Done A" as done' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Mark "Done B" as done' }))
+
+    expect(clearButton()).toHaveTextContent('Clear completed (2)')
+    await user.click(clearButton()!)
+
+    expect(screen.getByText('Keep me')).toBeInTheDocument()
+    expect(screen.queryByText('Done A')).not.toBeInTheDocument()
+    expect(screen.queryByText('Done B')).not.toBeInTheDocument()
+    expect(clearButton()).not.toBeInTheDocument()
+  })
+
+  it('persists the cleared list across remounts', async () => {
+    const { unmount } = render(<App />)
+    await addTodo('Stay')
+    const user = await addTodo('Go')
+    await user.click(screen.getByRole('checkbox', { name: 'Mark "Go" as done' }))
+    await user.click(clearButton()!)
+    unmount()
+
+    render(<App />)
+    expect(screen.getByText('Stay')).toBeInTheDocument()
+    expect(screen.queryByText('Go')).not.toBeInTheDocument()
+  })
+})

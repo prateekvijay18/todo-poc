@@ -33,5 +33,7 @@ export function useTodos() {
 
   const remove = (id: string) => setTodos((prev) => prev.filter((t) => t.id !== id))
 
-  return { todos, add, toggle, remove }
+  const clearCompleted = () => setTodos((prev) => prev.filter((t) => !t.done))
+
+  return { todos, add, toggle, remove, clearCompleted }
 }
